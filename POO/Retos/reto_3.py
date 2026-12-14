@@ -1,16 +1,15 @@
-TARIFA_POR_HORA = 1500
-UMBRAL_ESTADIA_CORTA = 2
-UMBRAL_ESTADIA_MEDIA = 5        
-PORCENTAJE_DESCUENTO_LARGA = 0.15
+TARIFA_POR_HORA = 1200
+UMBRAL_ESTADIA_MEDIA = 2
+UMBRAL_ESTADIA_LARGA = 5
+DESCUENTO_LARGA = 0.15
 PALABRA_SALIDA = "FIN"
 
-CAT_CORTA = "Estadía Corta"
-CAT_MEDIA = "Estadía Media"
-CAT_LARGA = "Estadía Larga"
+EST_CORTA = "Estadía Corta"
+EST_MEDIA = "Estadía Media"
+EST_LARGA = "Estadía Larga"
 
 
 class Estadia:
-    """Representa la estadía de un vehículo en el estacionamiento."""
 
     def __init__(self, patente: str, horas: float):
         self.patente = patente.upper().strip()
@@ -19,39 +18,35 @@ class Estadia:
         self.monto = self.calcular_monto()
 
     def clasificar(self) -> str:
-        """Clasifica la estadía en 3 categorías sin solapamientos."""
-        if self.horas <= UMBRAL_ESTADIA_CORTA:
-            return CAT_CORTA
-        elif self.horas <= UMBRAL_ESTADIA_MEDIA:
-            return CAT_MEDIA
+        if self.horas <= UMBRAL_ESTADIA_MEDIA:
+            return EST_CORTA
+        elif self.horas <= UMBRAL_ESTADIA_LARGA:
+            return EST_MEDIA
         else:
-            return CAT_LARGA
+            return EST_LARGA
 
     def calcular_monto(self) -> float:
-        """Calcula el monto total aplicando el 15% de descuento si es estadía larga."""
         subtotal = self.horas * TARIFA_POR_HORA
-        if self.categoria == CAT_LARGA:
-            descuento = subtotal * PORCENTAJE_DESCUENTO_LARGA
+        if self.categoria == EST_LARGA:
+            descuento = subtotal * DESCUENTO_LARGA
             return subtotal - descuento
         return subtotal
 
 
 def solicitar_horas() -> float:
-    """Solicita y valida las horas de estadía manejando errores y valores <= 0."""
     while True:
         entrada = input("Ingrese la cantidad de horas de estadía: ").strip()
         try:
             horas = float(entrada)
             if horas <= 0:
-                print("⚠️ Error: Las horas deben ser un número mayor a 0. Intente nuevamente.")
+                print("Error: Las horas deben ser un número mayor a 0. Intente nuevamente.")
             else:
                 return horas
         except ValueError:
-            print("⚠️ Error: Debe ingresar un valor numérico válido (ej. 2 o 3.5).")
+            print("Error: Debe ingresar un valor numérico válido (ej. 2 o 3.5).")
 
 
 def registrar_estadias() -> list[Estadia]:
-    """Controla el ciclo while de ingreso continuo hasta escribir 'FIN'."""
     lista_estadias = []
     print("=== SISTEMA DE CONTROL DE ESTACIONAMIENTO ===")
     print(f"(Escriba '{PALABRA_SALIDA}' en la patente para finalizar y ver el reporte)\n")
@@ -63,7 +58,7 @@ def registrar_estadias() -> list[Estadia]:
             break
 
         if not patente:
-            print("⚠️ Error: La patente no puede estar vacía.\n")
+            print("Error: La patente no puede estar vacía.\n")
             continue
 
         horas = solicitar_horas()
@@ -71,7 +66,7 @@ def registrar_estadias() -> list[Estadia]:
         lista_estadias.append(nueva_estadia)
 
         print(
-            f"✅ Registrado: {nueva_estadia.patente} | {nueva_estadia.categoria} | "
+            f"Registrado: {nueva_estadia.patente} | {nueva_estadia.categoria} | "
             f"Monto: ${nueva_estadia.monto:,.0f}\n"
         )
 
@@ -79,7 +74,7 @@ def registrar_estadias() -> list[Estadia]:
 
 
 def generar_reporte(estadias: list[Estadia]) -> None:
-    """Recorre los objetos con 'for' y calcula métricas por categoría y generales."""
+
     print("\n" + "=" * 55)
     print("             REPORTE FINAL DE ESTADÍAS")
     print("=" * 55)
@@ -89,14 +84,12 @@ def generar_reporte(estadias: list[Estadia]) -> None:
         print("=" * 55)
         return
 
-    conteos = {CAT_CORTA: 0, CAT_MEDIA: 0, CAT_LARGA: 0}
-    montos_cat = {CAT_CORTA: 0.0, CAT_MEDIA: 0.0, CAT_LARGA: 0.0}
+    conteos = {EST_CORTA: 0, EST_MEDIA: 0, EST_LARGA: 0}
+    montos_cat = {EST_CORTA: 0.0, EST_MEDIA: 0.0, EST_LARGA: 0.0}
 
     total_recaudado = 0.0
     monto_max = estadias[0].monto
     monto_min = estadias[0].monto
-    patente_max = estadias[0].patente
-    patente_min = estadias[0].patente
 
     for item in estadias:
         conteos[item.categoria] += 1
@@ -106,29 +99,26 @@ def generar_reporte(estadias: list[Estadia]) -> None:
 
         if item.monto > monto_max:
             monto_max = item.monto
-            patente_max = item.patente
         if item.monto < monto_min:
             monto_min = item.monto
-            patente_min = item.patente
 
     cantidad_total = len(estadias)
     promedio = total_recaudado / cantidad_total
 
     print("\n--- RESUMEN POR CATEGORÍA ---")
-    for categoria in [CAT_CORTA, CAT_MEDIA, CAT_LARGA]:
+    for categoria in [EST_CORTA, EST_MEDIA, EST_LARGA]:
         print(
             f"{categoria:<16}: {conteos[categoria]:>3} vehículo(s) | "
             f"Subtotal: ${montos_cat[categoria]:>10,.0f}"
         )
 
-    print("\n--- ESTADÍSTICA GENERAL ---")
-    print(f"Total vehículos : {cantidad_total}")
-    print(f"Total recaudado : ${total_recaudado:,.0f}")
-    print(f"Promedio cobro  : ${promedio:,.0f}")
-    print(f"Cobro máximo    : ${monto_max:,.0f} (Patente: {patente_max})")
-    print(f"Cobro mínimo    : ${monto_min:,.0f} (Patente: {patente_min})")
+    print("\n--- ESTADÍSTICAS GENERALES ---")
+    print(f"Vehículos atendidos : {cantidad_total}")
+    print(f"Recaudación Total   : ${total_recaudado:,.0f}")
+    print(f"Promedio de cobro   : ${promedio:,.0f}")
+    print(f"Cobro máximo        : ${monto_max:,.0f}")
+    print(f"Cobro mínimo        : ${monto_min:,.0f}")
     print("=" * 55)
-
 
 if __name__ == "__main__":
     registro_vehiculos = registrar_estadias()
