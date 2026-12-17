@@ -1,3 +1,2 @@
-x = "5"
-y = 3
-print(x * y)
+a = "5"
+print(a*2)
